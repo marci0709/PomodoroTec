@@ -134,7 +134,12 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun pauseTimer() {
         countDownTimer?.cancel()
         _isRunning.value = false
-        // Actualizar notificación si quieres aquí
+        showNotification("", "", paused = true, isUpdate = true)
+    }
+
+    fun resumeTimer() {
+        startTimer()
+        showNotification("", "", paused = false, isUpdate = true)
     }
 
     fun resetTimer() {
@@ -148,6 +153,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _isSkipBreakButtonVisible.value = false
         // Actualizar widget aquí también si quieres
         updateWidgetData()
+        NotificationManagerCompat.from(context).cancel(MainActivity.NOTIFICATION_ID)
     }
 
     // -------------- ACTUALIZACIÓN DE WIDGET -----------------
@@ -172,7 +178,12 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
     // ----------------- NOTIFICACIÓN AVANZADA ------------------------
 
-    private fun showNotification(title: String, message: String) {
+    private fun showNotification(
+        title: String,
+        message: String,
+        paused: Boolean = false,
+        isUpdate: Boolean = false
+    ) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
         }
@@ -186,9 +197,10 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             else -> title
         }
         val totalMinutes = totalTimeInMillis / 60000
-        val customMessage = when (_currentPhase.value) {
-            Phase.FOCUS -> "💪 ¡Mantén el enfoque! Sesión de $totalMinutes min"
-            Phase.BREAK -> "🧘‍♂️ ¡Relájate! Descanso de $totalMinutes min"
+        val customMessage = when {
+            paused -> "⏸️ En pausa · Quedan ${_timeLeft.value ?: ""}"
+            _currentPhase.value == Phase.FOCUS -> "💪 ¡Mantén el enfoque! Sesión de $totalMinutes min"
+            _currentPhase.value == Phase.BREAK -> "🧘‍♂️ ¡Relájate! Descanso de $totalMinutes min"
             else -> message
         }
         val bigImage = BitmapFactory.decodeResource(
@@ -235,18 +247,25 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(isUpdate)
             .setColor(notificationColor)
             .setColorized(true)
-            .setUsesChronometer(true)
-            .setChronometerCountDown(true)
-            .setWhen(System.currentTimeMillis() + timeRemainingInMillis)
-            .setShowWhen(true)
 
-            // Botones
-            .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
-            .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
-            .addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
+        if (!paused) {
+            builder.setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setWhen(System.currentTimeMillis() + timeRemainingInMillis)
+                .setShowWhen(true)
+        } else {
+            builder.setShowWhen(false)
+        }
 
+        if (paused) {
+            builder.addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
+        } else {
+            builder.addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
+        }
+        builder.addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
         if (_currentPhase.value == Phase.BREAK) {
             builder.addAction(
                 R.drawable.ic_skip,

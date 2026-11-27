@@ -10,8 +10,7 @@ class PomodoroReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             "PAUSE_TIMER" -> PomodoroViewModel.instance?.pauseTimer()
-            "RESUME_TIMER" -> PomodoroViewModel.instance?.startTimer()
-            "SKIP_BREAK" -> PomodoroViewModel.skipBreak()
+            "RESUME_TIMER" -> PomodoroViewModel.instance?.resumeTimer()            "SKIP_BREAK" -> PomodoroViewModel.skipBreak()
             "END_TIMER" -> PomodoroViewModel.instance?.resetTimer() // Detiene y reinicia
         }
     }
