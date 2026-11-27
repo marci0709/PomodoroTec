@@ -185,10 +185,10 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             Phase.BREAK -> "☕ ¡Momento de Descanso!"
             else -> title
         }
-        val formattedTime = _timeLeft.value?.let { if (it != "00:00") it else "Finalizado" } ?: "25:00"
+        val totalMinutes = totalTimeInMillis / 60000
         val customMessage = when (_currentPhase.value) {
-            Phase.FOCUS -> "⏰ Restan $formattedTime\n💪 ¡Mantén el enfoque!"
-            Phase.BREAK -> "⏰ Restan $formattedTime\n🧘‍♂️ ¡Relájate unos minutos!"
+            Phase.FOCUS -> "💪 ¡Mantén el enfoque! Sesión de $totalMinutes min"
+            Phase.BREAK -> "🧘‍♂️ ¡Relájate! Descanso de $totalMinutes min"
             else -> message
         }
         val bigImage = BitmapFactory.decodeResource(
@@ -221,8 +221,6 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             context, 4, endIntent, PendingIntent.FLAG_IMMUTABLE
         )
 
-        val progress = ((timeRemainingInMillis * 100) / totalTimeInMillis).toInt()
-
         val channelId = if (_currentPhase.value == Phase.BREAK) MainActivity.CHANNEL_BREAK
         else MainActivity.CHANNEL_FOCUS
         val builder = NotificationCompat.Builder(context, channelId)
@@ -239,7 +237,10 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setAutoCancel(true)
             .setColor(notificationColor)
             .setColorized(true)
-            .setProgress(100, progress, false)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setWhen(System.currentTimeMillis() + timeRemainingInMillis)
+            .setShowWhen(true)
 
             // Botones
             .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
