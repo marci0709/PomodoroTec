@@ -29,24 +29,37 @@ class MainActivity : ComponentActivity() {
             PomodoroScreen(viewModel)
         }
         // Crear el canal de notificaciones
-        createNotificationChannel()
+        createNotificationChannels()
         // Solicitar permiso para notificaciones en Android 13+
         requestNotificationPermission()
 
         }
 
 
-    private fun createNotificationChannel() {
+    private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Canal Pomodoro"
-            val descriptionText = "Notificaciones para el temporizador Pomodoro"
-            val importance = NotificationManager.IMPORTANCE_HIGH
-            val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
-                description = descriptionText
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.deleteNotificationChannel("pomodoro_channel") // canal viejo
+
+            val focusChannel = NotificationChannel(
+                CHANNEL_FOCUS, "Concentración", NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Avisos cuando empieza una sesión de concentración"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 100, 100, 100)
+                enableLights(true)
+                lightColor = android.graphics.Color.rgb(178, 34, 34)
             }
-            val notificationManager: NotificationManager =
-                getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.createNotificationChannel(channel)
+            val breakChannel = NotificationChannel(
+                CHANNEL_BREAK, "Descanso", NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Avisos cuando empieza un descanso"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 500)
+                enableLights(true)
+                lightColor = android.graphics.Color.rgb(46, 139, 87)
+            }
+            manager.createNotificationChannels(listOf(focusChannel, breakChannel))
         }
     }
 
@@ -66,7 +79,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val CHANNEL_ID = "pomodoro_channel"
+        const val CHANNEL_FOCUS = "pomodoro_focus"
+        const val CHANNEL_BREAK = "pomodoro_break"
         private const val REQUEST_CODE = 1
         const val NOTIFICATION_ID = 1
     }

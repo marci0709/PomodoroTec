@@ -200,11 +200,6 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
         val notificationColor = if (_currentPhase.value == Phase.FOCUS) Color.rgb(178, 34, 34) else Color.rgb(46, 139, 87)
 
-        val vibrationPattern = if (_currentPhase.value == Phase.FOCUS)
-            longArrayOf(0, 100, 100, 100)
-        else
-            longArrayOf(0, 500, 500)
-
         // Intents para acciones
         val pauseIntent = Intent(context, PomodoroReceiver::class.java).apply { action = "PAUSE_TIMER" }
         val pausePendingIntent = PendingIntent.getBroadcast(
@@ -228,7 +223,9 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
         val progress = ((timeRemainingInMillis * 100) / totalTimeInMillis).toInt()
 
-        val builder = NotificationCompat.Builder(context, MainActivity.CHANNEL_ID)
+        val channelId = if (_currentPhase.value == Phase.BREAK) MainActivity.CHANNEL_BREAK
+        else MainActivity.CHANNEL_FOCUS
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(
                 if (_currentPhase.value == Phase.FOCUS) R.drawable.baseline_center_focus_strong_24
                 else R.drawable.baseline_free_breakfast_24
@@ -236,21 +233,14 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setContentTitle(customTitle)
             .setContentText(customMessage)
             .setStyle(style)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setColor(notificationColor)
             .setColorized(true)
-            .setLights(notificationColor, 1000, 1000)
-            .setVibrate(vibrationPattern)
             .setProgress(100, progress, false)
-            .setSound(
-                RingtoneManager.getDefaultUri(
-                    if (_currentPhase.value == Phase.FOCUS) RingtoneManager.TYPE_RINGTONE
-                    else RingtoneManager.TYPE_NOTIFICATION
-                )
-            )
+
             // Botones
             .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
             .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
